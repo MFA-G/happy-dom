@@ -201,8 +201,13 @@ export default class ResponseCache implements IResponseCache {
 			}
 		}
 
-		// Cache is invalid if it has expired and doesn't have an ETag.
-		if (!cachedResponse.etag && (!cachedResponse.expires || cachedResponse.expires < Date.now())) {
+		// Cache is invalid if it has expired and doesn't have an ETag or Last-Modified header to revalidate with.
+		// A response without an expiry is also invalid, as it would otherwise be served as fresh indefinitely.
+		if (
+			!cachedResponse.etag &&
+			(!cachedResponse.expires ||
+				(cachedResponse.expires < Date.now() && !cachedResponse.lastModified))
+		) {
 			const entries = this.#entries.get(url);
 			if (entries) {
 				const index = entries.indexOf(cachedResponse);

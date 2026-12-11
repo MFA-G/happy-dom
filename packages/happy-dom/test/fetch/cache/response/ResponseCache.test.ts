@@ -287,6 +287,53 @@ describe('ResponseCache', () => {
 			});
 		});
 
+		it('Adds response that has already expired but has a "Last-Modified" header, so that it can be revalidated.', () => {
+			const request = {
+				url: 'http://localhost:8080',
+				method: 'GET',
+				headers: new Headers()
+			};
+			const response = {
+				status: 200,
+				statusText: 'OK',
+				url: 'http://localhost:8080',
+				headers: new Headers({
+					'Content-Type': 'text/html',
+					Expires: new Date(DATE_NOW - 1000).toUTCString(),
+					'Last-Modified': LAST_MODIFIED_DATE
+				}),
+				body: Buffer.from('test'),
+				waitingForBody: false
+			};
+			responseCache.add(request, response);
+			const cachedResponse = responseCache.get(request);
+			expect(cachedResponse).not.toBeNull();
+			expect(cachedResponse?.state).toBe(CachedResponseStateEnum.stale);
+			expect(cachedResponse?.expires).toBe(DATE_NOW - 1000);
+			expect(cachedResponse?.lastModified).toBe(LAST_MODIFIED_MILLISECONDS);
+		});
+
+		it('Doesn\'t add response with only a "Last-Modified" header and no "Cache-Control", "ETag" or "Expires" headers.', () => {
+			const request = {
+				url: 'http://localhost:8080',
+				method: 'GET',
+				headers: new Headers()
+			};
+			const response = {
+				status: 200,
+				statusText: 'OK',
+				url: 'http://localhost:8080',
+				headers: new Headers({
+					'Content-Type': 'text/html',
+					'Last-Modified': LAST_MODIFIED_DATE
+				}),
+				body: Buffer.from('test'),
+				waitingForBody: false
+			};
+			responseCache.add(request, response);
+			expect(responseCache.get(request)).toBeNull();
+		});
+
 		it(`Adds response to cache with "ETag" header set to "test".`, () => {
 			const request = {
 				url: 'http://localhost:8080',
