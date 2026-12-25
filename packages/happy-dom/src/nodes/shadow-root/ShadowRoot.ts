@@ -232,11 +232,14 @@ export default class ShadowRoot extends DocumentFragment {
 		}
 
 		while (rootNode && rootNode !== this) {
-			activeElement = <HTMLElement | SVGElement>(<ShadowRoot>rootNode).host;
-			rootNode = <ShadowRoot | Document>activeElement.getRootNode();
+			if (!(rootNode instanceof ShadowRoot)) {
+				return null;
+			}
+			activeElement = <HTMLElement | SVGElement>rootNode.host;
+			rootNode = <ShadowRoot | Document>activeElement?.getRootNode();
 		}
 
-		return activeElement;
+		return rootNode === this ? activeElement : null;
 	}
 
 	/**

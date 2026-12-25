@@ -291,6 +291,40 @@ describe('ShadowRoot', () => {
 
 			expect(shadowRoot.activeElement === null).toBe(true);
 		});
+
+		it('Returns null when the focused element is inside another ShadowRoot.', () => {
+			const first = document.createElement('div');
+			const second = document.createElement('div');
+			document.body.append(first, second);
+			const input = document.createElement('input');
+			const firstShadowRoot = <ShadowRoot>first.attachShadow({ mode: 'open' });
+			const secondShadowRoot = <ShadowRoot>second.attachShadow({ mode: 'open' });
+			firstShadowRoot.append(input);
+
+			expect(secondShadowRoot.activeElement).toBe(null);
+
+			input.focus();
+
+			expect(firstShadowRoot.activeElement).toBe(input);
+			expect(secondShadowRoot.activeElement).toBe(null);
+		});
+
+		it('Returns null when the focused element is in the parent ShadowRoot of a nested ShadowRoot.', () => {
+			const first = document.createElement('div');
+			const second = document.createElement('div');
+			document.body.append(first);
+			const input = document.createElement('input');
+			const firstShadowRoot = <ShadowRoot>first.attachShadow({ mode: 'open' });
+			const secondShadowRoot = <ShadowRoot>second.attachShadow({ mode: 'open' });
+			firstShadowRoot.append(input, second);
+
+			expect(secondShadowRoot.activeElement).toBe(null);
+
+			input.focus();
+
+			expect(firstShadowRoot.activeElement).toBe(input);
+			expect(secondShadowRoot.activeElement).toBe(null);
+		});
 	});
 
 	describe('getAnimations()', () => {
